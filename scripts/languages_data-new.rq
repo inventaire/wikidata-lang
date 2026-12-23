@@ -1,0 +1,16 @@
+SELECT ?wd ?wmCode ?iso6391 ?iso6392 ?iso6393 ?iso6396 ?native ?label {
+  # Items with at least one ISO 639 code: the codes are the filter
+  { ?wd wdt:P218 ?iso6391 . } UNION
+  { ?wd wdt:P219 ?iso6392 . } UNION
+  { ?wd wdt:P220 ?iso6393 . } UNION
+  { ?wd wdt:P221 ?iso6396 . }
+
+  # Optional : remove deprecated ISOs.
+
+  OPTIONAL { ?wd wdt:P424 ?wmCode . } # P424 moved to optional : we only work on languages items with ISO, we exclude ~280 wikis websites with P424 code, ex : Q3568069#P424 .
+  OPTIONAL { ?wd wdt:P1705 ?native }
+  OPTIONAL {
+    ?wd rdfs:label ?label
+    FILTER(LANG(?label) = 'en')
+  }
+}

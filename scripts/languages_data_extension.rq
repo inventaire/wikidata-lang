@@ -1,0 +1,70 @@
+# Complementary data for scripts/languages_data.rq: population, coordinates,
+# type (signed/spoken) and Ethnologue status. ISO codes, Wikimedia code,
+# native name and label are already in languages_data.rq: join on ?wd.
+SELECT
+  ?wd
+  (SAMPLE(?population_) AS ?population)
+  (SAMPLE(?coordinates_) AS ?coordinates)
+  (SAMPLE(?type_) AS ?type)
+  (SAMPLE(?ethnologueStatusLabel_) AS ?ethnologueStatusLabel)
+WHERE {
+  ### Step 1: collect each language item once, and flag signed languages
+  {
+    SELECT
+      ?wd
+      (IF(MAX(?signed), "signed", "spoken") AS ?type_)
+    WHERE {
+      VALUES ?language_type {
+        wd:Q34770    # language
+        wd:Q20162172 # human language
+        wd:Q25295    # language family
+        wd:Q315      # language
+        wd:Q33742    # natural language
+        wd:Q34228    # signed language
+        wd:Q33384    # dialect
+        wd:Q1288568  # modern language
+        wd:Q436240   # ancient language
+        wd:Q45762    # dead language
+        wd:Q38058796 # extinct language
+        wd:Q2315359  # historical language
+        wd:Q839470   # sacred language
+        wd:Q33215    # constructed language
+        wd:Q2519134  # engineered language
+        wd:Q33289    # creole
+        wd:Q399495   # standard language
+        wd:Q20825842 # Standard variety
+        wd:Q838296   # international auxiliary language
+        wd:Q17376908 # languoid
+        wd:Q1149626  # written language
+        wd:Q1208380  # dialect group
+        wd:Q152559   # macrolanguage
+        wd:Q43091    # orthography
+        wd:Q64362969 # language in script
+      }
+
+      # Collect statements, excluding deprecated
+      ?wd p:P31 ?stmt .
+      ?stmt ps:P31 ?language_type .
+      # If `rank` not used, only the highest ranked values are scanned. Helps find a few dozen languages.
+      ?stmt wikibase:rank ?rank .
+      FILTER(?rank != wikibase:DeprecatedRank)
+
+      # Signed if any matching P31 is "signed language" (no EXISTS needed)
+      BIND(?language_type = wd:Q34228 AS ?signed)
+    }
+    GROUP BY ?wd
+  }
+
+  ### Step 2: fetch the complementary properties for these items only
+  OPTIONAL { ?wd wdt:P1098 ?population_ . }
+  OPTIONAL { ?wd wdt:P625 ?coordinates_ . }
+  OPTIONAL {
+    # Label resolved here, where ?status is always bound: an unbound
+    # variable in an outer label lookup matches every label in Wikidata
+    ?wd wdt:P3823 ?status .
+    ?status rdfs:label ?ethnologueStatusLabel_ .
+    FILTER(LANG(?ethnologueStatusLabel_) = "en")
+  }
+}
+GROUP BY ?wd
+ORDER BY ASC(?type)

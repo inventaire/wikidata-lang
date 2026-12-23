@@ -1,0 +1,45 @@
+# Language types of each item matched by scripts/languages_data_extension.rq:
+# the "instance of" (P31) values that are in the VALUES list below, as QIDs.
+# Decode them with data/languages_types.json, join on ?wd.
+SELECT
+  ?wd
+  (GROUP_CONCAT(DISTINCT ?typeId; separator=",") AS ?types)
+WHERE {
+  VALUES ?language_type {
+    wd:Q34770    # language
+    wd:Q20162172 # human language
+    wd:Q25295    # language family
+    wd:Q315      # language
+    wd:Q33742    # natural language
+    wd:Q34228    # signed language
+    wd:Q33384    # dialect
+    wd:Q1288568  # modern language
+    wd:Q436240   # ancient language
+    wd:Q45762    # dead language
+    wd:Q38058796 # extinct language
+    wd:Q2315359  # historical language
+    wd:Q839470   # sacred language
+    wd:Q33215    # constructed language
+    wd:Q2519134  # engineered language
+    wd:Q33289    # creole
+    wd:Q399495   # standard language
+    wd:Q20825842 # Standard variety
+    wd:Q838296   # international auxiliary language
+    wd:Q17376908 # languoid
+    wd:Q1149626  # written language
+    wd:Q1208380  # dialect group
+    wd:Q152559   # macrolanguage
+    wd:Q43091    # orthography
+    wd:Q64362969 # language in script
+  }
+
+  # Collect statements, excluding deprecated
+  ?wd p:P31 ?stmt .
+  ?stmt ps:P31 ?language_type .
+  ?stmt wikibase:rank ?rank .
+  FILTER(?rank != wikibase:DeprecatedRank)
+
+  # Keep only the QID ("Q34770") instead of the full entity URI
+  BIND(STRAFTER(STR(?language_type), "/entity/") AS ?typeId)
+}
+GROUP BY ?wd
